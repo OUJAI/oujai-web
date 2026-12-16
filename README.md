@@ -4,13 +4,13 @@
 **`oujai-web`** is the React + TypeScript operational web dashboard for **OUJAI — Hospital Digital Twin**. It provides real-time department monitoring (ER: 10 beds, ICU: 8 beds, General Ward: 12 beds), an interactive Bed Board, an interactive 3D Hospital Floor Map (`Three.js` / `@react-three/fiber`) with an accessible 2D SVG floorplan fallback, patient-flow visualization, emergency notification banners, operational KPI charts (`Recharts`), and 24–72 hour AI bed-demand forecast visualizations.
 
 ## 2. Purpose and Responsibilities
-- Render real-time bed occupancy and sensor-discrepancy status via WebSockets (`/ws/v1/operations`).
-- Provide a toggleable **3D Spatial Floor View** and **2D Fallback Map** color-coded by authoritative `operational_state` (`AVAILABLE`, `OCCUPIED`, `RESERVED`, `CLEANING`, `MAINTENANCE`) with a secondary badge for physical `sensor_state`.
-- Display historical KPI analytics (BOR, ALOS, BTT, Transfer Wait) and 24–72h forecast confidence intervals (`Recharts`).
+- Render the approved bed inventory through REST polling, grouped by department and synthetic room.
+- Provide a department/room-grouped bed board using the approved six-state contract (`Available`, `Reserved`, `Occupied`, `Unavailable`, `CLEANING`, `MAINTENANCE`). No physical floor coordinates are fabricated.
+- Display historical KPI analytics (BOR, ALOS, BTT, Transfer Wait) and 24–72h forecast confidence intervals (`Recharts`) where an approved data source is available.
 - Enforce role-aware UI controls for `Admin`, `Bed Manager`, `Nurse`, `Doctor`, and `Viewer`.
 
 ## 3. Scope and Explicit Exclusions
-- **In Scope:** React 18 + TypeScript + Vite SPA, Three.js / `@react-three/fiber` 3D floor view, 2D SVG map fallback, Recharts analytics/forecast views, WebSocket hook, and Vitest unit tests.
+- **In Scope:** React 18 + TypeScript + Vite SPA, department/room-grouped bed board, Recharts analytics/forecast views, REST API contract, and Vitest unit tests. Spatial map rendering is deferred until authoritative coordinates exist.
 - **Explicit Exclusions:** No Unity WebGL builds, no direct MQTT broker connections from the browser (all telemetry enters through `oujai-backend` WebSockets), and no real patient PII.
 
 ## 4. Primary Owner and Supporting Contributors
@@ -37,7 +37,7 @@ npm install
 ## 7. Required Environment Variables
 See [`.env.example`](./.env.example):
 - `VITE_API_BASE_URL`: URL of `oujai-backend` REST API (default: `http://localhost:8000/api/v1`)
-- `VITE_WS_URL`: URL of `oujai-backend` WebSocket endpoint (default: `ws://localhost:8000/ws/v1/operations`)
+- `VITE_WS_URL`: legacy WebSocket URL; not used by the approved MVP-1 polling contract
 - `VITE_DEFAULT_MAP_MODE`: `3D` or `2D` (automatically falls back to `2D` if WebGL is unavailable)
 
 ## 8. Exact Commands to Run the Repository Locally
@@ -46,7 +46,7 @@ npm run dev
 ```
 
 ## 9. Expected Successful Startup Result
-Vite starts the development server on `http://localhost:5173`, rendering the 30-bed Hospital Digital Twin dashboard with department summary cards, the 3D/2D floor map toggle, and KPI/Forecast tabs.
+Vite starts the development server on `http://localhost:5173`, rendering the operational dashboard and department/room-grouped bed board. Spatial floor maps remain unavailable until authoritative coordinates are approved.
 
 ## 10. Testing Commands and Expected Results
 ```bash
@@ -64,14 +64,14 @@ oujai-web/
 ├── tsconfig.json                   # TypeScript configuration
 ├── src/
 │   ├── components/
-│   │   └── BedStatusBadge.tsx      # Distinguishes operational_state vs sensor_state
+│   │   └── BedStatusBadge.tsx      # Maps the six approved bed statuses
 │   ├── features/
 │   │   ├── map3d/
-│   │   │   └── FloorMapView.tsx    # Three.js 3D floor view with automatic 2D SVG fallback
+│   │   │   └── FloorMapView.tsx    # Legacy-named grouped bed-board fallback; no invented coordinates
 │   │   └── analytics/
 │   │       └── ForecastChart.tsx   # Recharts 24-72h demand forecast + baseline chart
 │   ├── hooks/
-│   │   └── useOperationsSocket.ts  # WebSocket subscription hook
+│   │   └── useOperationsSocket.ts  # Legacy WebSocket helper; not part of MVP-1 polling
 │   ├── pages/
 │   │   └── DashboardPage.tsx       # Unified 9-feature dashboard view
 │   ├── services/
@@ -83,7 +83,7 @@ oujai-web/
 ```
 
 ## 12. Interfaces Consumed by This Repository
-- Consumes REST `/api/v1/*` and WebSocket `/ws/v1/operations` defined in `oujai-docs/contracts/INTERFACE_CONTRACTS.md`.
+- Consumes `POST /api/v1/approved/auth/token`, `GET /api/v1/approved/auth/me`, and `GET /api/v1/approved/beds`. The bed DTO uses integer `bed_id` plus display `bed_code`; it does not include sensor or map-coordinate fields.
 
 ## 13. Dependencies on Other OUJAI Repositories
 - [`oujai-docs`](https://github.com/oujai/oujai-docs): TypeScript models in `src/types/oujai.ts` mirror the canonical interface contracts.
@@ -100,8 +100,9 @@ Display the mandatory banner `"Synthetic Hospital Digital Twin — Academic Eval
 
 ## 17. Definition of Done
 - [x] Supports all 30 beds across ER (10), ICU (8), and GW (12).
-- [x] Provides both 3D Three.js view and 2D SVG fallback.
-- [x] Visually separates authoritative operational state from sensor discrepancy signals.
+- [x] Uses the approved integer bed identifier and separate display code.
+- [x] Supports all six approved bed states without fabricating sensor or coordinate fields.
+- [ ] Spatial floor map remains deferred pending authoritative coordinates.
 
 ## 18. Related Repositories
 - Central Contracts: [`oujai-docs`](https://github.com/oujai/oujai-docs)
