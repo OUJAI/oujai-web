@@ -1,22 +1,14 @@
-import { BedDTO, OperationalBedState } from '../types/oujai';
+import { BedStatus } from '../types/oujai';
 
-export const OPERATIONAL_STATE_COLORS: Record<OperationalBedState, string> = {
-  AVAILABLE: '#16A34A',   // Green
-  OCCUPIED: '#DC2626',    // Red
-  RESERVED: '#2563EB',    // Blue
-  CLEANING: '#D97706',    // Amber
-  MAINTENANCE: '#4B5563', // Slate
+export const BED_STATUS_COLORS: Record<BedStatus, string> = {
+  Available: '#16A34A',
+  Reserved: '#2563EB',
+  Occupied: '#DC2626',
+  Unavailable: '#4B5563',
+  CLEANING: '#D97706',
+  MAINTENANCE: '#7C3AED',
 };
 
-export function hasSensorDiscrepancy(bed: BedDTO): boolean {
-  if (bed.sensor_state === 'SENSOR_FAULT') return true;
-  if (
-    (bed.operational_state === 'CLEANING' ||
-      bed.operational_state === 'MAINTENANCE' ||
-      bed.operational_state === 'AVAILABLE') &&
-    bed.sensor_state === 'OCCUPIED_SIGNAL'
-  ) {
-    return true;
-  }
-  return false;
+export function getBedStatusColor(status: BedStatus): string {
+  return BED_STATUS_COLORS[status];
 }

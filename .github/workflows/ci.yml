@@ -12,6 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: npm ci
+      # This repository currently has no package-lock.json; use npm install until a lockfile is committed.
+      - run: npm install --no-audit --no-fund
       - run: npm run test
       - run: npm run build

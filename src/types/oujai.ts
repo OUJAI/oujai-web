@@ -1,29 +1,25 @@
 export type Department = 'ER' | 'ICU' | 'GW';
 
-export type OperationalBedState =
-  | 'AVAILABLE'
-  | 'OCCUPIED'
-  | 'RESERVED'
+export type BedStatus =
+  | 'Available'
+  | 'Reserved'
+  | 'Occupied'
+  | 'Unavailable'
   | 'CLEANING'
   | 'MAINTENANCE';
 
-export type SensorSignalState =
-  | 'OCCUPIED_SIGNAL'
-  | 'EMPTY_SIGNAL'
-  | 'SENSOR_FAULT';
-
-export type UserRole = 'Admin' | 'Bed Manager' | 'Nurse' | 'Doctor' | 'Viewer';
-
 export interface BedDTO {
-  bed_id: string;
-  department: Department;
-  operational_state: OperationalBedState;
-  sensor_state: SensorSignalState;
-  active_episode_id?: string | null;
-  pos_x: number;
-  pos_z: number;
+  /** Integer primary key from the approved physical database schema. */
+  bed_id: number;
+  /** Human-readable identifier sourced from bed.bed_number (for example ER-01). */
+  bed_code: string;
+  department_code: Department;
+  status: BedStatus;
+  room_number: string;
+  floor: number;
 }
 
+/** Forecast values are API output data; they are not persisted in the approved 13-table schema. */
 export interface ForecastPointDTO {
   target_timestamp_utc: string;
   department: Department;
