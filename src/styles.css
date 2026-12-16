@@ -31,4 +31,20 @@ form button, .secondary-button { padding: 10px 14px; border: 0; border-radius: 8
 .error { color: #fca5a5; background: #450a0a; border: 1px solid #991b1b; border-radius: 8px; padding: 10px 12px; }
 .footnote { margin-top: 26px; font-size: .85rem; }
 .app-footer { margin-top: 60px; border-top: 1px solid #1e293b; padding-top: 18px; color: #64748b; text-align: center; font-size: .8rem; }
-@media (max-width: 640px) { .app-header, .section-heading { align-items: flex-start; flex-direction: column; } .session { width: 100%; justify-content: flex-start; } }
+.preview-divider { margin-top: 16px; padding-top: 16px; border-top: 1px solid #1e293b; }
+.preview-button { width: 100%; }
+.toolbar-actions, .view-toggle { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toggle-active { padding: 10px 14px; border: 1px solid #38bdf8; border-radius: 8px; background: #0284c7; color: #ffffff; font-weight: 700; }
+.map-view-container { display: grid; gap: 16px; }
+.map-legend { list-style: none; margin: 0; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 14px; border: 1px solid #1e293b; border-radius: 10px; background: #0f172a; }
+.map-legend-item { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; color: #cbd5e1; }
+.map-legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.map-fallback-notice { margin: 0; padding: 10px 12px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; color: #cbd5e1; font-size: .85rem; }
+.map3d-canvas-wrap { width: 100%; height: 540px; border-radius: 14px; overflow: hidden; border: 1px solid #334155; background: #eaf1f1; }
+.map3d-loading { display: grid; place-items: center; height: 540px; border-radius: 14px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: .95rem; }
+.map3d-room-label { padding: 2px 6px; border-radius: 4px; background: rgba(15, 23, 42, 0.9); border: 1px solid #475569; color: #f8fafc; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.map3d-dept-label { display: flex; flex-direction: column; align-items: center; padding: 4px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.95); border: 2px solid #0d6e6e; color: #181c1c; font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14); }
+.map3d-dept-label small { color: #475569; font-weight: 600; font-size: 10px; }
+.map3d-selected-badge { display: inline-flex; gap: 6px; padding: 5px 12px; border-radius: 999px; background: #0f172a; border: 1px solid #0d6e6e; color: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25); }
+.selected-bed-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; padding: 14px 18px; border-radius: 10px; border: 1px solid #0284c7; background: #0f172a; color: #e2e8f0; font-size: .9rem; }
+@media (max-width: 640px) { .app-header, .section-heading { align-items: flex-start; flex-direction: column; } .session { width: 100%; justify-content: flex-start; } .map3d-canvas-wrap { height: 400px; } }

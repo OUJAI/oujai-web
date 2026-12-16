@@ -1,7 +1,8 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { APPROVED_API_ENDPOINTS } from './services/apiClient';
 import { BedDTO } from './types/oujai';
-import { FloorMap2DFallback } from './features/map3d/FloorMapView';
+import { FloorMapView } from './features/map3d/FloorMapView';
+import { SYNTHETIC_SAMPLE_BEDS } from './features/map3d/syntheticSampleBeds';
 
 interface LoginResponse {
   access_token: string;
@@ -18,8 +19,18 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [beds, setBeds] = useState<BedDTO[]>([]);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [mapMode, setMapMode] = useState<'3D' | '2D'>('3D');
+  const [selectedBedId, setSelectedBedId] = useState<number | null>(null);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const visibleBeds = previewMode ? SYNTHETIC_SAMPLE_BEDS : beds;
+  const selectedBed = useMemo(
+    () => visibleBeds.find((bed) => bed.bed_id === selectedBedId) ?? null,
+    [visibleBeds, selectedBedId],
+  );
 
   const loadBeds = useCallback(async (accessToken: string) => {
     const response = await fetch(APPROVED_API_ENDPOINTS.beds, {
@@ -31,6 +42,7 @@ export default function App() {
     const payload: unknown = await response.json();
     if (!Array.isArray(payload)) throw new Error('The bed inventory response is invalid.');
     setBeds(payload as BedDTO[]);
+    setLastRefreshedAt(new Date().toLocaleTimeString());
   }, []);
 
   useEffect(() => {
@@ -46,6 +58,7 @@ export default function App() {
         if (!Array.isArray(payload)) throw new Error('The bed inventory response is invalid.');
         if (active) {
           setBeds(payload as BedDTO[]);
+          setLastRefreshedAt(new Date().toLocaleTimeString());
           setError(null);
         }
       } catch (cause) {
@@ -64,6 +77,7 @@ export default function App() {
     event.preventDefault();
     setLoading(true);
     setError(null);
+    setPreviewMode(false);
     try {
       const response = await fetch(APPROVED_API_ENDPOINTS.login, {
         method: 'POST',
@@ -87,6 +101,9 @@ export default function App() {
     setToken(null);
     setRole(null);
     setBeds([]);
+    setSelectedBedId(null);
+    setLastRefreshedAt(null);
+    setPreviewMode(false);
     setPassword('');
   };
 
@@ -98,15 +115,17 @@ export default function App() {
           <h1>OUJAI Operations</h1>
           <p className="subheading">Synthetic operational environment · MVP-1</p>
         </div>
-        {token && (
+        {(token || previewMode) && (
           <div className="session">
-            <span>{role}</span>
-            <button type="button" className="secondary-button" onClick={signOut}>Sign out</button>
+            <span>{previewMode ? 'Local Preview (Synthetic)' : role}</span>
+            <button type="button" className="secondary-button" onClick={signOut}>
+              {previewMode ? 'Exit preview' : 'Sign out'}
+            </button>
           </div>
         )}
       </header>
 
-      {!token ? (
+      {!token && !previewMode ? (
         <section className="login-card" aria-labelledby="login-title">
           <h2 id="login-title">Sign in</h2>
           <p>Use your approved OUJAI application account.</p>
@@ -118,19 +137,68 @@ export default function App() {
             <button type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
           </form>
           {error && <p className="error" role="alert">{error}</p>}
+          <div className="preview-divider">
+            <button
+              type="button"
+              className="secondary-button preview-button"
+              onClick={() => {
+                setError(null);
+                setSelectedBedId(null);
+                setPreviewMode(true);
+              }}
+            >
+              Preview 3D / 2D Map (Synthetic Sample)
+            </button>
+          </div>
         </section>
       ) : (
         <section className="inventory-section" aria-labelledby="inventory-title">
           <div className="section-heading">
             <div>
-              <h2 id="inventory-title">Bed inventory</h2>
-              <p>REST polling every 15 seconds · read-only approved API</p>
+              <h2 id="inventory-title">Hospital Floor Digital Twin</h2>
+              <p>
+                {previewMode
+                  ? 'Synthetic local preview (30-bed MVP-1 baseline) · not connected to live backend API'
+                  : `REST polling every 15 seconds · Last refreshed: ${lastRefreshedAt ?? '—'}`}
+              </p>
             </div>
-            <span className="count-pill">{beds.length} beds visible</span>
+            <div className="toolbar-actions">
+              <div className="view-toggle" role="group" aria-label="Map view mode">
+                <button
+                  type="button"
+                  className={mapMode === '3D' ? 'toggle-active' : 'secondary-button'}
+                  onClick={() => setMapMode('3D')}
+                >
+                  3D Map
+                </button>
+                <button
+                  type="button"
+                  className={mapMode === '2D' ? 'toggle-active' : 'secondary-button'}
+                  onClick={() => setMapMode('2D')}
+                >
+                  2D Board
+                </button>
+              </div>
+              <span className="count-pill">{visibleBeds.length} beds visible</span>
+            </div>
           </div>
           {error && <p className="error" role="alert">{error}</p>}
-          <FloorMap2DFallback beds={beds} mode="2D" />
-          <p className="footnote">Bed status is read from the approved database schema. Spatial coordinates and sensor telemetry are not part of this API.</p>
+          <FloorMapView
+            beds={visibleBeds}
+            mode={mapMode}
+            selectedBedId={selectedBedId}
+            onSelectBed={setSelectedBedId}
+          />
+          {selectedBed && (
+            <aside className="selected-bed-card" aria-label="Selected bed summary">
+              <strong>{selectedBed.bed_code}</strong>
+              <span>Department: {selectedBed.department_code}</span>
+              <span>Room: {selectedBed.room_number}</span>
+              <span>Floor: {selectedBed.floor}</span>
+              <span>Status: {selectedBed.status}</span>
+            </aside>
+          )}
+          <p className="footnote">Bed status is read from the approved operational schema. Non-clinical operational state only.</p>
         </section>
       )}
 
